@@ -1,0 +1,109 @@
+name: Release
+
+# Builds the signed release APK on demand: Actions > Release > Run workflow.
+# Needs the repository secrets KEYSTORE_B64 (keystore encoded in base 64), KEYSTORE_PASS (password of the keystore
+# and of its key) and KEYSTORE_ALIAS (name of the key).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, such as 2.1.0 (empty for the one in gradle.properties)
+        required: false
+        type: string
+      publish:
+        description: Publish the APK as a GitHub release, tagged with the version
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version
+        id: version
+        env:
+          REQUESTED: ${{ inputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${REQUESTED#v}"
+          if [ -z "$version" ]; then
+            version="$(sed -n 's/^appVersionName=//p' gradle.properties)"
+          fi
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$'; then
+            echo "::error::Invalid version '$version', expected something like 2.1.0"
+            exit 1
+          fi
+          if [ "$PUBLISH" = "true" ] && gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Release v$version already exists, choose another version"
+            exit 1
+          fi
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secret KEYSTORE_B64 is missing"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Test and build signed APK
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          VERSION: ${{ steps.version.outputs.name }}
+        run: ./gradlew testReleaseUnitTest assembleRelease "-PappVersionName=$VERSION"
+
+      - name: Check signature
+        id: apk
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          apk="$RUNNER_TEMP/surf-tracking-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --print-certs "$apk"
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: surf-tracking-${{ steps.version.outputs.name }}
+          path: ${{ steps.apk.outputs.path }}
+
+      - name: Publish release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.name }}
+          APK: ${{ steps.apk.outputs.path }}
+        run: |
+          gh release create "v$VERSION" "$APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Surf Tracking $VERSION" \
+            --generate-notes
