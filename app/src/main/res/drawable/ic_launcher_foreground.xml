@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground: a board standing in the waves. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#1FA4C9"
+        android:pathData="M0,62C9,56 18,56 27,62C36,68 45,68 54,62C63,56 72,56 81,62C90,68 99,68 108,62L108,108L0,108Z"/>
+    <group
+        android:rotation="18"
+        android:translateX="54"
+        android:translateY="50">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M0,-27C8,-16 9.5,6 6,24Q0,29 -6,24C-9.5,6 -8,-16 0,-27Z"/>
+        <path
+            android:pathData="M0,-25L0,26"
+            android:strokeColor="#0B5CAD"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.6"/>
+        <path
+            android:fillColor="#FF6F61"
+            android:pathData="M-7.6,2L7.8,2L7.3,8L-7.2,8Z"/>
+    </group>
+    <path
+        android:fillColor="#0B5CAD"
+        android:pathData="M0,74C9,68 18,68 27,74C36,80 45,80 54,74C63,68 72,68 81,74C90,80 99,80 108,74L108,108L0,108Z"/>
+</vector>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_title">Vos sessions de surf, année après année</string>
+    <string name="welcome_text">Choisissez le dossier contenant vos sessions : un dossier par jour, par exemple 2024/07/14, avec vos photos et vidéos. Ajoutez un fichier sessions.xml à côté des années pour obtenir les stats de chaque session.</string>
+    <string name="choose_folder">Choisir le dossier</string>
+    <string name="change_folder">Changer de dossier</string>
+    <string name="refresh">Actualiser</string>
+    <string name="more_options">Plus d\'options</string>
+    <string name="loading">Lecture de vos sessions…</string>
+    <string name="empty_title">Aucune session trouvée</string>
+    <string name="empty_text">Les sessions sont des dossiers nommés année/mois/jour, par exemple 2024/07/14, éventuellement décrits dans un fichier sessions.xml.</string>
+    <string name="error_folder">Le dossier des sessions est illisible</string>
+    <string name="error_file">Le fichier sessions.xml n\'est pas valide</string>
+
+    <plurals name="sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="many">%d sessions</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <string name="summary_sessions">Sessions</string>
+    <string name="summary_hours">Heures</string>
+    <string name="summary_waves">Vagues</string>
+
+    <string name="session_of">Session %1$d sur %2$d</string>
+    <string name="no_media">Aucune photo ou vidéo pour cette session</string>
+    <string name="stat_start">Début</string>
+    <string name="stat_duration">Durée</string>
+    <string name="stat_score">Note</string>
+    <string name="stat_waves">Vagues prises</string>
+    <string name="stat_height">Hauteur</string>
+    <string name="stat_period">Période</string>
+    <string name="stat_energy">Énergie</string>
+    <string name="stat_swell">Houle</string>
+    <string name="stat_wind">Vent</string>
+    <string name="stat_tide">Marée</string>
+    <string name="stat_coefficient">Coefficient</string>
+
+    <string name="direction_n">N</string>
+    <string name="direction_ne">NE</string>
+    <string name="direction_e">E</string>
+    <string name="direction_se">SE</string>
+    <string name="direction_s">S</string>
+    <string name="direction_sw">SO</string>
+    <string name="direction_w">O</string>
+    <string name="direction_nw">NO</string>
+
+    <string name="back">Retour</string>
+    <string name="show_on_map">Voir sur la carte</string>
+    <string name="no_map_application">Aucune application de cartes trouvée</string>
+    <string name="play_video">Lire la vidéo</string>
+    <string name="video">Vidéo</string>
+    <string name="picture">Photo</string>
+</resources>
