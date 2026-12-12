@@ -32,6 +32,10 @@ Surf/
 - The cover of a session is its first picture, unless a `thumb.txt` file in its folder names another one.
 - A day folder without stats is shown too, and so is a session without pictures.
 
+The folder is the only thing the application is given access to. Showing a session on the map is the exception: since
+Android 10 the position stored in pictures is only readable with access to the pictures of the device, which is asked
+the first time the map is opened and can be refused.
+
 ### sessions.xml
 
 One element per year, named with the year after an underscore, holding one element per session in chronological order.

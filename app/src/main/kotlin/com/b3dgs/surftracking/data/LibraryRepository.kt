@@ -16,10 +16,15 @@
  */
 package com.b3dgs.surftracking.data
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
@@ -79,19 +84,47 @@ class LibraryRepository(context: Context) {
         return snapshot
     }
 
+    /**
+     * Whether the position stored in pictures can be read. Since Android 10 it is hidden from applications, unless
+     * the user allows it.
+     */
+    val canReadLocations: Boolean
+        get() = locationPermissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
     /** Where the session took place, from the position stored in its pictures. */
     suspend fun location(session: Session): Pair<Double, Double>? = withContext(Dispatchers.IO) {
         session.media.asSequence().filter { !it.video }.take(MAX_LOCATION_LOOKUPS).firstNotNullOfOrNull { media ->
             runCatching {
-                context.contentResolver.openInputStream(media.uri.toUri())?.use { input ->
+                context.contentResolver.openInputStream(original(media.uri.toUri()))?.use { input ->
                     ExifInterface(input).latLong?.let { it[0] to it[1] }
                 }
             }.getOrNull()
         }
     }
 
-    private companion object {
-        const val KEY_FOLDER = "folder"
-        const val MAX_LOCATION_LOOKUPS = 5
+    /**
+     * Address of the picture giving its untouched content. The folder picker only gives access to pictures stripped
+     * from their position, the original has to be asked to the media library of the device.
+     */
+    private fun original(uri: Uri): Uri {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !canReadLocations) return uri
+        return runCatching { MediaStore.getMediaUri(context, uri)?.let(MediaStore::setRequireOriginal) }.getOrNull() ?: uri
+    }
+
+    companion object {
+        private const val KEY_FOLDER = "folder"
+        private const val MAX_LOCATION_LOOKUPS = 5
+
+        /**
+         * What the user has to allow before positions can be read: the untouched pictures of the media library, and
+         * the position they hold. Nothing before Android 10, where positions are not hidden.
+         */
+        @SuppressLint("InlinedApi")
+        val locationPermissions: List<String> = when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> emptyList()
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ->
+                listOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.ACCESS_MEDIA_LOCATION)
+            else -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.ACCESS_MEDIA_LOCATION)
+        }
     }
 }

@@ -26,7 +26,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -38,10 +42,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.b3dgs.surftracking.R
+import com.b3dgs.surftracking.data.LibraryRepository
 import com.b3dgs.surftracking.data.Session
 import com.b3dgs.surftracking.ui.home.HomeScreen
 import com.b3dgs.surftracking.ui.session.SessionScreen
 import com.b3dgs.surftracking.ui.viewer.MediaViewerScreen
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -76,14 +82,34 @@ fun SurfTrackingApp(viewModel: LibraryViewModel = viewModel()) {
         composable<SessionRoute> { entry ->
             val route = entry.toRoute<SessionRoute>()
             WithSession(state, route.session, onMissing = navigation::popBackStack) { session ->
-                val location by produceState<Pair<Double, Double>?>(null, session.id) {
-                    value = viewModel.location(session)
+                val title = formatFullDate(session.date)
+                var canLocate by remember { mutableStateOf(viewModel.canReadLocations) }
+                val location by produceState<Pair<Double, Double>?>(null, session.id, canLocate) {
+                    value = if (canLocate) viewModel.location(session) else null
+                }
+                val scope = rememberCoroutineScope()
+                val locationAccess = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestMultiplePermissions(),
+                ) {
+                    canLocate = viewModel.canReadLocations
+                    if (canLocate) {
+                        scope.launch { showMap(context, viewModel.location(session), title) }
+                    } else {
+                        Toast.makeText(context, R.string.location_denied, Toast.LENGTH_LONG).show()
+                    }
                 }
                 SessionScreen(
                     session = session,
-                    hasLocation = location != null,
+                    // As long as positions can not be read, any picture may hold one.
+                    hasLocation = if (canLocate) location != null else session.media.any { !it.video },
                     onBack = navigation::popBackStack,
-                    onShowMap = { location?.let { showMap(context, it, formatFullDate(session.date)) } },
+                    onShowMap = {
+                        if (canLocate) {
+                            showMap(context, location, title)
+                        } else {
+                            locationAccess.launch(LibraryRepository.locationPermissions.toTypedArray())
+                        }
+                    },
                     onMediaClick = { navigation.navigate(ViewerRoute(session.id, it)) },
                 )
             }
@@ -117,7 +143,11 @@ private fun WithSession(
     }
 }
 
-private fun showMap(context: Context, location: Pair<Double, Double>, label: String) {
+private fun showMap(context: Context, location: Pair<Double, Double>?, label: String) {
+    if (location == null) {
+        Toast.makeText(context, R.string.no_location, Toast.LENGTH_SHORT).show()
+        return
+    }
     val (latitude, longitude) = location
     val uri = "geo:$latitude,$longitude?q=$latitude,$longitude(${Uri.encode(label)})".toUri()
     try {

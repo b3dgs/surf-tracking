@@ -26,7 +26,7 @@
     <string name="stat_start">Début</string>
     <string name="stat_duration">Durée</string>
     <string name="stat_score">Note</string>
-    <string name="stat_waves">Vagues prises</string>
+    <string name="stat_waves">Vagues</string>
     <string name="stat_height">Hauteur</string>
     <string name="stat_period">Période</string>
     <string name="stat_energy">Énergie</string>
@@ -47,6 +47,8 @@
     <string name="back">Retour</string>
     <string name="show_on_map">Voir sur la carte</string>
     <string name="no_map_application">Aucune application de cartes trouvée</string>
+    <string name="no_location">Aucune position trouvée dans les photos de cette session</string>
+    <string name="location_denied">L\'accès à toutes les photos est nécessaire pour lire leur position</string>
     <string name="play_video">Lire la vidéo</string>
     <string name="video">Vidéo</string>
     <string name="picture">Photo</string>

@@ -17,6 +17,7 @@
 package com.b3dgs.surftracking.ui.viewer
 
 import android.app.Activity
+import android.view.View
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -57,6 +58,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -171,6 +174,12 @@ private fun VideoPlayer(uri: String) {
         onDispose { player.release() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
+    // The playback controls are drawn by the player itself: they have to stay clear of the system bars, and centered.
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val left = WindowInsets.safeDrawing.getLeft(density, direction)
+    val right = WindowInsets.safeDrawing.getRight(density, direction)
+    val bottom = WindowInsets.safeDrawing.getBottom(density)
     AndroidView(
         factory = {
             PlayerView(it).apply {
@@ -180,7 +189,10 @@ private fun VideoPlayer(uri: String) {
             }
         },
         modifier = Modifier.fillMaxSize(),
-        update = { it.player = player },
+        update = {
+            it.player = player
+            it.findViewById<View>(androidx.media3.ui.R.id.exo_controller)?.setPadding(left, bottom, right, bottom)
+        },
         onRelease = { it.player = null },
     )
 }

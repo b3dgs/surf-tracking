@@ -79,6 +79,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         if (loading?.isActive != true) load(force = false)
     }
 
+    /** Whether the position of pictures can be read, or has to be allowed first. */
+    val canReadLocations: Boolean get() = repository.canReadLocations
+
     /** Where the session took place, if its pictures tell. */
     suspend fun location(session: Session): Pair<Double, Double>? = repository.location(session)
 

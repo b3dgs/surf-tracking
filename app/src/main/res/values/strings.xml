@@ -27,7 +27,7 @@
     <string name="stat_start">Start</string>
     <string name="stat_duration">Duration</string>
     <string name="stat_score">Score</string>
-    <string name="stat_waves">Waves ridden</string>
+    <string name="stat_waves">Waves</string>
     <string name="stat_height">Wave height</string>
     <string name="stat_period">Period</string>
     <string name="stat_energy">Energy</string>
@@ -55,6 +55,8 @@
     <string name="back">Back</string>
     <string name="show_on_map">Show on map</string>
     <string name="no_map_application">No map application found</string>
+    <string name="no_location">No position found in the pictures of this session</string>
+    <string name="location_denied">Access to all pictures is needed to read their position</string>
     <string name="play_video">Play video</string>
     <string name="video">Video</string>
     <string name="picture">Picture</string>
