@@ -140,7 +140,8 @@ private fun Video(media: Media, active: Boolean, onClick: () -> Unit) {
         VideoPlayer(media.uri)
     } else {
         Box(
-            Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+            Modifier.fillMaxSize()
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(

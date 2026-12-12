@@ -61,4 +61,35 @@
     <string name="video">Video</string>
     <string name="picture">Picture</string>
     <string name="media_position" translatable="false">%1$d / %2$d</string>
+
+    <string name="new_session">New session</string>
+    <string name="edit_session">Edit session</string>
+    <string name="delete_session">Delete session</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="close">Close</string>
+    <string name="clear">Clear</string>
+    <string name="field_date">Date</string>
+    <string name="field_waves">Waves ridden</string>
+    <string name="field_wave_min">Minimum height</string>
+    <string name="field_wave_max">Maximum height</string>
+    <string name="field_swell">Swell coming from</string>
+    <string name="field_wind_force">Force (Beaufort)</string>
+    <string name="field_wind">Wind coming from</string>
+    <string name="field_tide_start">Height at start</string>
+    <string name="field_tide_end">Height at end</string>
+    <string name="unit_meters" translatable="false">m</string>
+    <string name="unit_seconds" translatable="false">s</string>
+    <string name="discard_title">Discard your changes?</string>
+    <string name="delete_title">Delete this session?</string>
+    <string name="delete_text">Its stats will be removed from the sessions.xml file.</string>
+    <string name="delete_text_media">Its stats will be removed from the sessions.xml file. Its pictures and videos are kept, and the session stays visible.</string>
+    <string name="edit_access_title">Allow changes</string>
+    <string name="edit_access_text">To add or change sessions, the application has to be allowed to update the sessions.xml file of your folder. Choose the folder again to allow it. Your pictures and videos are never modified.</string>
+    <string name="edit_changed">The sessions.xml file was changed in the meantime. Check the session and try again</string>
+    <string name="edit_failed">The sessions.xml file could not be changed</string>
 </resources>

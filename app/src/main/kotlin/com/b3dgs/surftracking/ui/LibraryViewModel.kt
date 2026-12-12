@@ -27,10 +27,16 @@ import com.b3dgs.surftracking.data.Library
 import com.b3dgs.surftracking.data.LibraryRepository
 import com.b3dgs.surftracking.data.LibrarySnapshot
 import com.b3dgs.surftracking.data.Session
+import com.b3dgs.surftracking.data.SessionChange
+import com.b3dgs.surftracking.data.SessionStats
+import com.b3dgs.surftracking.data.SessionsChangedException
 import com.b3dgs.surftracking.data.buildLibrary
 import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +45,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class LibraryError { FOLDER, FILE }
+
+/** Why a session could not be changed: the sessions file was modified meanwhile, or it could not be written. */
+enum class EditError { CHANGED, FAILED }
 
 /**
  * @property library the sessions, or `null` as long as nothing was read.
@@ -62,13 +71,33 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     val state: StateFlow<LibraryUiState> = mutableState.asStateFlow()
 
-    /** Use another sessions folder. */
-    fun selectFolder(uri: Uri) {
+    /** The sessions folder, as a place the folder picker can start from. */
+    val folder: Uri? get() = repository.folderDocument
+
+    /** Whether sessions can be changed, or the folder has to be chosen again to allow it. */
+    val canEdit: Boolean get() = repository.canEdit
+
+    /**
+     * Use another sessions folder, or the same one with more access to it.
+     *
+     * @return whether it is the folder already used, what is shown staying as it is.
+     */
+    fun selectFolder(uri: Uri): Boolean {
+        if (uri == repository.folder) {
+            try {
+                repository.selectFolder(uri)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "No more access given to the sessions folder", e)
+            }
+            sync()
+            return true
+        }
         loading?.cancel()
         val selected = runCatching { repository.selectFolder(uri) }.isSuccess
         snapshot = null
         mutableState.value = LibraryUiState(hasFolder = repository.folder != null, refreshing = selected)
         if (selected) load(force = true)
+        return false
     }
 
     /** Read the whole sessions folder again. */
@@ -84,6 +113,39 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     /** Where the session took place, if its pictures tell. */
     suspend fun location(session: Session): Pair<Double, Double>? = repository.location(session)
+
+    /**
+     * Set the stats of a session.
+     *
+     * @param slot position of the session among the sessions of its day, `null` to create a session.
+     * @return what went wrong, `null` once the session is saved.
+     */
+    suspend fun save(date: LocalDate, slot: Int?, stats: SessionStats): EditError? =
+        change(SessionChange.Save(date, slot, stats))
+
+    /** Remove the stats of a session, which only stays if it has pictures or videos. */
+    suspend fun delete(session: Session): EditError? = change(SessionChange.Delete(session.date, session.index))
+
+    /** The change goes on even if the screen that asked for it is left. */
+    private suspend fun change(change: SessionChange): EditError? = viewModelScope.async {
+        loading?.cancelAndJoin()
+        val known = snapshot ?: return@async EditError.FAILED
+        try {
+            show(repository.change(known, change))
+            null
+        } catch (e: SessionsChangedException) {
+            EditError.CHANGED
+        } catch (e: IOException) {
+            Log.w(TAG, "Sessions file not changed", e)
+            EditError.FAILED
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Sessions file not changed", e)
+            EditError.FAILED
+        } finally {
+            // Whatever was being read is read again, and so is the sessions file if it changed elsewhere.
+            load(force = false)
+        }
+    }.await()
 
     private fun load(force: Boolean) {
         if (repository.folder == null) return

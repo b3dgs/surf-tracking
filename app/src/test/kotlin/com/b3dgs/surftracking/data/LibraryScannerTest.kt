@@ -40,7 +40,11 @@ class LibraryScannerTest {
         writeText(content)
     }
 
-    private suspend fun scan(previous: LibrarySnapshot? = null, force: Boolean = false, tree: FileDocumentTree = FileDocumentTree(root)) =
+    private suspend fun scan(
+        previous: LibrarySnapshot? = null,
+        force: Boolean = false,
+        tree: FileDocumentTree = FileDocumentTree(root),
+    ) =
         LibraryScanner(tree, Dispatchers.Unconfined).scan(previous, force)
 
     @Test

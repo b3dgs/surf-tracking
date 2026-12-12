@@ -33,7 +33,8 @@ class SafDocumentTree(context: Context, private val treeUri: Uri) : DocumentTree
 
     override fun root(): DocNode {
         val documentId = DocumentsContract.getTreeDocumentId(treeUri)
-        return DocNode(documentId, "", true, 0, DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId).toString())
+        val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+        return DocNode(documentId, "", true, 0, uri.toString())
     }
 
     override fun list(directory: DocNode): List<DocNode> = guarded {
@@ -59,6 +60,28 @@ class SafDocumentTree(context: Context, private val treeUri: Uri) : DocumentTree
     override fun open(node: DocNode): InputStream = guarded {
         resolver.openInputStream(node.uri.toUri()) ?: throw FileNotFoundException("Unable to open ${node.uri}")
     }
+
+    override fun create(directory: DocNode, name: String, mimeType: String): DocNode = guarded {
+        var uri = DocumentsContract.createDocument(resolver, directory.uri.toUri(), mimeType, name)
+            ?: throw IOException("Unable to create $name")
+        // Some providers adjust the name to the type they were given.
+        if (nameOf(uri) != name) {
+            uri = runCatching { DocumentsContract.renameDocument(resolver, uri, name) }.getOrNull() ?: uri
+        }
+        DocNode(DocumentsContract.getDocumentId(uri), nameOf(uri).orEmpty(), false, 0, uri.toString())
+    }
+
+    override fun write(node: DocNode, content: ByteArray) = guarded {
+        // "wt": the previous content has to go, which "w" alone does not ensure.
+        val output = resolver.openOutputStream(node.uri.toUri(), "wt")
+            ?: throw FileNotFoundException("Unable to write ${node.uri}")
+        output.use { it.write(content) }
+    }
+
+    private fun nameOf(uri: Uri): String? =
+        resolver.query(uri, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
 
     /** Providers report a lost permission or a removed storage with runtime exceptions. */
     private inline fun <T> guarded(block: () -> T): T = try {

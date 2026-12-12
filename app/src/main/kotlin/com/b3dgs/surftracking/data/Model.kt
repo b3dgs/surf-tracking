@@ -20,9 +20,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.floor
 
-/** Compass direction a swell or the wind is coming from. */
-enum class Direction(val degrees: Int) {
-    N(0), NE(45), E(90), SE(135), S(180), SW(225), W(270), NW(315);
+/**
+ * Compass direction a swell or the wind is coming from.
+ *
+ * @property code how it is written in the sessions file.
+ */
+enum class Direction(val degrees: Int, val code: String) {
+    N(0, "_N"), NE(45, "NE"), E(90, "_E"), SE(135, "SE"), S(180, "_S"), SW(225, "SO"), W(270, "_O"), NW(315, "NO");
 
     companion object {
         /** Read a direction from its code, as English (`NW`) or French (`NO`), with optional `_` padding. */

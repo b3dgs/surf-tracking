@@ -52,4 +52,33 @@
     <string name="play_video">Lire la vidéo</string>
     <string name="video">Vidéo</string>
     <string name="picture">Photo</string>
+
+    <string name="new_session">Nouvelle session</string>
+    <string name="edit_session">Modifier la session</string>
+    <string name="delete_session">Supprimer la session</string>
+    <string name="save">Enregistrer</string>
+    <string name="delete">Supprimer</string>
+    <string name="discard">Abandonner</string>
+    <string name="keep_editing">Continuer</string>
+    <string name="cancel">Annuler</string>
+    <string name="ok">OK</string>
+    <string name="close">Fermer</string>
+    <string name="clear">Effacer</string>
+    <string name="field_date">Date</string>
+    <string name="field_waves">Vagues prises</string>
+    <string name="field_wave_min">Hauteur minimale</string>
+    <string name="field_wave_max">Hauteur maximale</string>
+    <string name="field_swell">Provenance de la houle</string>
+    <string name="field_wind_force">Force (Beaufort)</string>
+    <string name="field_wind">Provenance du vent</string>
+    <string name="field_tide_start">Hauteur au début</string>
+    <string name="field_tide_end">Hauteur à la fin</string>
+    <string name="discard_title">Abandonner vos modifications ?</string>
+    <string name="delete_title">Supprimer cette session ?</string>
+    <string name="delete_text">Ses stats seront retirées du fichier sessions.xml.</string>
+    <string name="delete_text_media">Ses stats seront retirées du fichier sessions.xml. Ses photos et vidéos sont conservées, et la session reste visible.</string>
+    <string name="edit_access_title">Autoriser les modifications</string>
+    <string name="edit_access_text">Pour ajouter ou modifier des sessions, l\'application doit être autorisée à mettre à jour le fichier sessions.xml de votre dossier. Choisissez à nouveau le dossier pour l\'autoriser. Vos photos et vidéos ne sont jamais modifiées.</string>
+    <string name="edit_changed">Le fichier sessions.xml a été modifié entre-temps. Vérifiez la session et réessayez</string>
+    <string name="edit_failed">Le fichier sessions.xml n\'a pas pu être modifié</string>
 </resources>

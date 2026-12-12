@@ -44,7 +44,10 @@ class SessionsXmlParserTest {
             """.trimIndent(),
         )
 
-        assertEquals(listOf(2023 to "12-31", 2024 to "7-14", 2024 to "7-14"), sessions.map { it.year to "${it.month}-${it.day}" })
+        assertEquals(
+            listOf(2023 to "12-31", 2024 to "7-14", 2024 to "7-14"),
+            sessions.map { it.year to "${it.month}-${it.day}" },
+        )
         assertEquals(
             SessionStats(
                 start = "10:30",
@@ -77,7 +80,8 @@ class SessionsXmlParserTest {
 
     @Test
     fun toleratesMissingAndOddValues() {
-        val stats = parse("""<s><_2024><session date="7-4" HM="1,5" P="" Hdir="??" S="x"/></_2024></s>""").single().stats
+        val stats = parse("""<s><_2024><session date="7-4" HM="1,5" P="" Hdir="??" S="x"/></_2024></s>""")
+            .single().stats
 
         assertEquals(1.5, stats.waveMax!!, 0.0)
         assertNull(stats.period)
@@ -90,7 +94,8 @@ class SessionsXmlParserTest {
     @Test
     fun skipsWhatCanNotBeDated() {
         val sessions = parse(
-            """<s><notes><session date="01-02"/></notes><_2024><session/><session date="July"/><session date="01-02"/></_2024></s>""",
+            """<s><notes><session date="01-02"/></notes><_2024><session/><session date="July"/>""" +
+                """<session date="01-02"/></_2024></s>""",
         )
 
         assertEquals(listOf(XmlSession(2024, 1, 2, SessionStats())), sessions)

@@ -31,9 +31,10 @@ import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** Gives access to the sessions folder chosen by the user, and remembers what was read from it. */
+/** Gives access to the sessions folder chosen by the user, remembers what was read from it and changes its sessions. */
 class LibraryRepository(context: Context) {
     private val context = context.applicationContext
     private val preferences = this.context.getSharedPreferences("library", Context.MODE_PRIVATE)
@@ -42,6 +43,14 @@ class LibraryRepository(context: Context) {
     /** The sessions folder, if one was chosen. */
     val folder: Uri?
         get() = preferences.getString(KEY_FOLDER, null)?.toUri()
+
+    /** The sessions folder as a document, which is what the folder picker takes to start from it. */
+    val folderDocument: Uri?
+        get() = folder?.let { uri ->
+            runCatching {
+                DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+            }.getOrNull()
+        }
 
     /** Name of the sessions folder to show to the user. */
     val folderName: String?
@@ -54,13 +63,30 @@ class LibraryRepository(context: Context) {
     fun selectFolder(uri: Uri) {
         val resolver = context.contentResolver
         val previous = folder
-        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        if (previous != null && previous != uri) {
-            runCatching { resolver.releasePersistableUriPermission(previous, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        try {
+            resolver.takePersistableUriPermission(uri, ACCESS)
+        } catch (e: SecurityException) {
+            // Folder that can only be read: sessions are shown, but can not be changed.
+            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        preferences.edit { putString(KEY_FOLDER, uri.toString()) }
-        cacheFile.delete()
+        if (previous != uri) {
+            if (previous != null) {
+                try {
+                    resolver.releasePersistableUriPermission(previous, ACCESS)
+                } catch (e: SecurityException) {
+                    // Access to the previous folder was already lost: nothing to give back.
+                }
+            }
+            preferences.edit { putString(KEY_FOLDER, uri.toString()) }
+            cacheFile.delete()
+        }
     }
+
+    /** Whether the sessions file can be changed: a folder only allowed to be read has to be chosen again. */
+    val canEdit: Boolean
+        get() = folder?.let { uri ->
+            context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+        } ?: false
 
     /** What was read from the sessions folder last time, if anything. */
     suspend fun cached(): LibrarySnapshot? = withContext(Dispatchers.IO) {
@@ -74,14 +100,31 @@ class LibraryRepository(context: Context) {
     suspend fun scan(previous: LibrarySnapshot?, force: Boolean): LibrarySnapshot {
         val uri = folder ?: throw IOException("No sessions folder")
         val snapshot = LibraryScanner(SafDocumentTree(context, uri)).scan(previous, force)
-        if (snapshot != previous) {
-            withContext(Dispatchers.IO) {
-                val temporary = File(cacheFile.path + ".tmp")
-                temporary.outputStream().buffered().use { SnapshotCodec.write(snapshot, it) }
-                temporary.renameTo(cacheFile)
-            }
-        }
+        if (snapshot != previous) withContext(Dispatchers.IO) { remember(snapshot) }
         return snapshot
+    }
+
+    /**
+     * Change a session in the sessions file. It is not interrupted once started, so that the file is never left half
+     * written.
+     *
+     * @param snapshot what is known of the sessions folder, the change being made for it.
+     * @return the snapshot with the change.
+     * @throws SessionsChangedException if the sessions file changed since the snapshot was read.
+     */
+    @Throws(IOException::class)
+    suspend fun change(snapshot: LibrarySnapshot, change: SessionChange): LibrarySnapshot =
+        withContext(Dispatchers.IO + NonCancellable) {
+            val uri = folder ?: throw IOException("No sessions folder")
+            val file = SessionsFile(SafDocumentTree(context, uri))
+            val written = file.change(snapshot.xmlSessions) { snapshot.edit(it, change) }
+            snapshot.copy(xmlModified = written.lastModified, xmlSessions = written.sessions).also(::remember)
+        }
+
+    private fun remember(snapshot: LibrarySnapshot) {
+        val temporary = File(cacheFile.path + ".tmp")
+        temporary.outputStream().buffered().use { SnapshotCodec.write(snapshot, it) }
+        temporary.renameTo(cacheFile)
     }
 
     /**
@@ -108,11 +151,13 @@ class LibraryRepository(context: Context) {
      */
     private fun original(uri: Uri): Uri {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !canReadLocations) return uri
-        return runCatching { MediaStore.getMediaUri(context, uri)?.let(MediaStore::setRequireOriginal) }.getOrNull() ?: uri
+        return runCatching { MediaStore.getMediaUri(context, uri)?.let(MediaStore::setRequireOriginal) }
+            .getOrNull() ?: uri
     }
 
     companion object {
         private const val KEY_FOLDER = "folder"
+        private const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         private const val MAX_LOCATION_LOOKUPS = 5
 
         /**

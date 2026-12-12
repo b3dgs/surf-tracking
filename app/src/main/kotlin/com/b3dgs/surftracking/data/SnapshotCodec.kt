@@ -64,7 +64,8 @@ object SnapshotCodec {
 
         data.writeInt(snapshot.folders.size)
         for ((key, folder) in snapshot.folders) {
-            val prefix = folder.media.map { it.uri }.reduceOrNull { common, uri -> common.commonPrefixWith(uri) }.orEmpty()
+            val prefix = folder.media.map { it.uri }
+                .reduceOrNull { common, uri -> common.commonPrefixWith(uri) }.orEmpty()
             data.writeUTF(key)
             data.writeLong(folder.lastModified)
             data.writeUTF(folder.thumbnail.orEmpty())

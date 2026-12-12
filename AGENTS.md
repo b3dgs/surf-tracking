@@ -2,8 +2,9 @@
 
 Surf Tracking is a single-module Android application (Kotlin, Jetpack Compose, Material 3) that browses surf sessions
 stored in a folder of the device: stats from a `sessions.xml` file, pictures and videos from `YYYY/MM/DD[-n]/` folders.
-It only reads that folder, it never writes to it. The data format is described in [README.md](README.md) and must stay
-compatible: users already own years of sessions in that layout.
+Sessions are added, edited and deleted in the application, which writes `sessions.xml` (and its backup
+`sessions.xml.bak`) and nothing else: pictures and videos are never modified, moved or deleted. The data format is
+described in [README.md](README.md) and must stay compatible: users already own years of sessions in that layout.
 
 ## Commands
 
@@ -30,9 +31,10 @@ A JDK 17 or later (the workflows use 21, 25 works too) and the Android SDK are n
 
 ```
 app/src/main/kotlin/com/b3dgs/surftracking/
-├── data/     model, sessions.xml parsing, folder scan, cache: no Compose, almost no Android
+├── data/     model, sessions.xml parsing and editing, folder scan, cache: no Compose, almost no Android
 ├── media/    previews of pictures and videos (Coil fetcher, disk cache)
-└── ui/       Compose screens: home/ (year tabs), session/ (stats and media), viewer/ (full screen), theme/
+└── ui/       Compose screens: home/ (year tabs), session/ (stats and media), edit/ (session form),
+              viewer/ (full screen), theme/
 app/src/test/kotlin/                     JVM unit tests (JUnit 4), no emulator needed
 tools/                                   sample data generator and emulator helper
 .github/workflows/build.yml              tests, lint and debug build on push and pull request
@@ -47,7 +49,10 @@ How the data flows:
    incremental: a day folder or the XML file is only read again when its last modification changed.
 3. `SnapshotCodec` stores the snapshot in `files/library.bin` so that the next start shows the sessions at once.
 4. `buildLibrary()` merges stats and folders into `Library` > `YearSessions` > `MonthSessions` > `Session`.
-5. `LibraryViewModel` exposes a `LibraryUiState`; `SurfTrackingApp` holds the navigation between the three screens.
+5. `LibraryViewModel` exposes a `LibraryUiState`; `SurfTrackingApp` holds the navigation between the screens.
+6. A change made in `ui/edit/` goes the other way: `LibraryViewModel.save()` / `delete()` >
+   `LibraryRepository.change()` > `SessionsFile` (reads the file, checks it, keeps a backup, writes) >
+   `SessionsXmlEditor` (changes the text). The snapshot is then updated from what was written, without a new scan.
 
 ## Rules that are easy to break
 
@@ -59,6 +64,15 @@ How the data flows:
   dropped instead of misread.
 - **Sessions of the same day**: the n-th `<session>` of a day in XML order matches the folder `DD-n`; the first one
   falls back to the plain `DD` folder. `LibraryBuilderTest` covers the cases, extend it rather than guessing.
+- **`sessions.xml` belongs to the user and is edited in place, never regenerated.** `SessionsXmlEditor` works on the
+  text and only touches the element concerned, so that comments, layout, unknown attributes and values as typed
+  (`1h30`, `SW`, `1,5`) survive. It parses its own result and refuses to return it if any other session changed.
+  `SessionsFile` refuses to write when the file no longer holds the sessions of the snapshot
+  (`SessionsChangedException`), keeps the previous content in `sessions.xml.bak`, and reads the file back after
+  writing. Keep these checks, and never write anything else in the folder: no picture or video is modified, renamed or
+  deleted. A new attribute goes in `SessionAttributes`, which the parser and the editor share.
+- **Deleting a session must not shift the next ones of the day** away from their `DD-n` folders: a
+  `<session date="MM-DD"/>` placeholder is left when a folder would be affected (`LibrarySnapshot.edit`).
 - **Storage goes through the Storage Access Framework only.** No broad storage permission to list or show files. The
   single exception is the position of a session: Android 10+ strips the GPS position from pictures opened through the
   folder picker, so `LibraryRepository.location()` asks the media library for the original, which needs picture
@@ -101,13 +115,19 @@ tools/emulator.sh stop
 - The folder picker opens from "Choose folder" on first start. On API 26: "More options" > "Show internal storage",
   "Show roots" > the device, `Surf`, "SELECT". On API 29 or more: "Show roots" > the device, `Surf`, "USE THIS FOLDER",
   "ALLOW". `tools/emulator.sh ui` gives the coordinates to tap at each step.
+- Editing needs write access to the folder: a folder chosen before the application could edit shows "Allow changes"
+  on the first change, which opens the picker in that folder. After a change made on the emulator, compare the file
+  with the one pushed: `adb pull /sdcard/Surf/sessions.xml /tmp/after.xml && diff /tmp/Surf/sessions.xml /tmp/after.xml`
+  must show the edited session only, and `sessions.xml.bak` must hold the previous content.
 - No map application is installed on the emulator: the map action is checked with
   `adb logcat -d | grep "geo:"`, which shows the position sent.
 - Without hardware acceleration (no `/dev/kvm`, the usual case in a cloud container) the script falls back to
   software emulation, 30 to 50 times slower than a phone: API 26 is comfortable, API 31 is usable with the default
-  sample data (tap "Wait" on "not responding" dialogs), API 34 and above do not get to a usable state. Timings measured
-  there only compare with other timings measured there.
+  sample data once it has settled, a few minutes after "Started" (tap "Wait" on "not responding" dialogs), API 34 and
+  above do not get to a usable state. Timings measured there only compare with other timings measured there.
 - Check at least API 26 (the minimum) and one of API 29 or more, where storage rules differ.
+- French texts are checked on API 26, where the system restarts quickly:
+  `adb root && adb shell "setprop persist.sys.locale fr-FR; stop; sleep 3; start"` (`en-US` to come back).
 
 ## Before handing over
 

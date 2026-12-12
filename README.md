@@ -8,19 +8,23 @@ Android application to keep and browse surf sessions: stats, pictures and videos
 - Each session shows its conditions (tide, swell, wind, wave height and energy...), score and waves ridden.
 - Pictures and videos of the session in full screen, with pinch to zoom and video playback.
 - Position of the session on a map, read from its pictures.
+- Sessions added, edited and deleted in the application: the stats are written in the `sessions.xml` file.
 - Fast with years of sessions: the folder is indexed once, then only what changed is read again, and previews are
   kept on the device.
 - Light and dark themes, English and French.
 
-<img src="docs/screenshot-year.png" width="240" alt="Sessions of a year"/> <img src="docs/screenshot-session.png" width="240" alt="A session"/>
+<img src="docs/screenshot-year.png" width="240" alt="Sessions of a year"/> <img src="docs/screenshot-session.png" width="240" alt="A session"/> <img src="docs/screenshot-edit.png" width="240" alt="Editing a session"/>
 
 ## Sessions folder
 
-The application reads a folder of your choice, on the device or on its SD card. It never modifies it.
+The application reads a folder of your choice, on the device or on its SD card. Pictures and videos are never
+modified, moved or deleted. Only the `sessions.xml` file is written, when a session is added, edited or deleted in the
+application.
 
 ```
 Surf/
-├── sessions.xml        stats of the sessions (optional)
+├── sessions.xml        stats of the sessions (optional, created with the first session added)
+├── sessions.xml.bak    content of sessions.xml before the last change made in the application
 ├── 2024/
 │   ├── 07/
 │   │   ├── 14/         pictures and videos of July 14th, 2024
@@ -65,6 +69,21 @@ When a day holds several sessions, they match the folders `DD-1`, `DD-2`... in t
 | `Vp` | Waves ridden |
 
 All attributes but `date` are optional. The wave energy is computed from `HM` and `P`.
+
+### Editing in the application
+
+The **+** button of the home screen adds a session, the pen button of a session edits its stats or deletes them.
+
+- The file is edited in place: only the session concerned changes, the rest of the file (comments, layout, other
+  attributes, values as they were typed) stays as it is. The previous content is kept in `sessions.xml.bak`.
+- If the file was changed elsewhere since the application read it, nothing is written: the sessions are read again
+  first.
+- Deleting a session removes its stats only. Its pictures and videos stay, and so does the session on screen when it has
+  some. When other sessions of the same day follow it, an empty `<session date="MM-DD"/>` keeps its place, so that
+  they still match their folders.
+- The date of an existing session is not changed in the application, because its folder is named after it: delete it
+  and add it again, or rename the folder.
+- A folder chosen with an earlier version only allows reading: the first change asks to choose the folder again, once.
 
 ## Build
 

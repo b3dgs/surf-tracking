@@ -44,6 +44,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Height
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Place
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Water
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +91,7 @@ import com.b3dgs.surftracking.ui.formatFullDate
 import com.b3dgs.surftracking.ui.formatNumber
 import com.b3dgs.surftracking.ui.label
 
-/** A session: its stats, then its pictures and videos. */
+/** A session: its stats, then its pictures and videos, and a button to change its stats. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionScreen(
@@ -97,9 +99,15 @@ fun SessionScreen(
     hasLocation: Boolean,
     onBack: () -> Unit,
     onShowMap: () -> Unit,
+    onEdit: () -> Unit,
     onMediaClick: (Int) -> Unit,
 ) {
     Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(onClick = onEdit) {
+                Icon(Icons.Rounded.Edit, stringResource(R.string.edit_session))
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -146,7 +154,8 @@ fun SessionScreen(
                 start = 12.dp,
                 top = 4.dp,
                 end = 12.dp,
-                bottom = padding.calculateBottomPadding() + 16.dp,
+                // Room to scroll the last pictures clear of the edit button.
+                bottom = padding.calculateBottomPadding() + 88.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -166,7 +175,11 @@ fun SessionScreen(
                     )
                 }
             }
-            itemsIndexed(session.media, key = { _, media -> media.uri }, contentType = { _, _ -> "media" }) { index, media ->
+            itemsIndexed(
+                session.media,
+                key = { _, media -> media.uri },
+                contentType = { _, _ -> "media" },
+            ) { index, media ->
                 MediaTile(media, onClick = { onMediaClick(index) })
             }
         }
@@ -272,7 +285,8 @@ private fun statsOf(stats: SessionStats): List<Stat> = buildList {
         )
     }
     stats.period?.let {
-        add(Stat(Icons.Rounded.Timelapse, R.string.stat_period, stringResource(R.string.value_seconds, formatNumber(it))))
+        val seconds = stringResource(R.string.value_seconds, formatNumber(it))
+        add(Stat(Icons.Rounded.Timelapse, R.string.stat_period, seconds))
     }
     stats.energy?.let { add(Stat(Icons.Rounded.Bolt, R.string.stat_energy, stringResource(R.string.value_energy, it))) }
     stats.swell?.let { add(Stat(Icons.Rounded.Waves, R.string.stat_swell, stringResource(it.label), it)) }

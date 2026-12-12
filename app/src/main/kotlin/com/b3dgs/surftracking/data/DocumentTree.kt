@@ -28,7 +28,7 @@ data class DocNode(
     val uri: String,
 )
 
-/** Minimal read access to a folder hierarchy, so that scanning does not depend on where the files live. */
+/** Minimal access to a folder hierarchy, so that reading and changing sessions do not depend on where files live. */
 interface DocumentTree {
     /** Identifies the tree, to know which tree a cached snapshot belongs to. */
     val id: String
@@ -40,4 +40,12 @@ interface DocumentTree {
 
     @Throws(IOException::class)
     fun open(node: DocNode): InputStream
+
+    /** Create an empty file in a folder. */
+    @Throws(IOException::class)
+    fun create(directory: DocNode, name: String, mimeType: String): DocNode
+
+    /** Replace the content of a file. */
+    @Throws(IOException::class)
+    fun write(node: DocNode, content: ByteArray)
 }

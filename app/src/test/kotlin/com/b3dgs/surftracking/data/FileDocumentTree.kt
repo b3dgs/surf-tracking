@@ -36,6 +36,11 @@ class FileDocumentTree(private val folder: File) : DocumentTree {
 
     override fun open(node: DocNode): InputStream = File(node.id).inputStream()
 
+    override fun create(directory: DocNode, name: String, mimeType: String): DocNode =
+        node(File(directory.id, name).apply { createNewFile() })
+
+    override fun write(node: DocNode, content: ByteArray) = File(node.id).writeBytes(content)
+
     private fun node(file: File) =
         DocNode(file.path, file.name, file.isDirectory, file.lastModified(), file.toURI().toString())
 }

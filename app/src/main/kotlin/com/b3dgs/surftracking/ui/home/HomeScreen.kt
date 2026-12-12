@@ -34,6 +34,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.MoreVert
@@ -44,6 +45,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -75,7 +77,7 @@ import com.b3dgs.surftracking.ui.LibraryError
 import com.b3dgs.surftracking.ui.LibraryUiState
 import kotlinx.coroutines.launch
 
-/** Entry screen: the sessions of each year, behind one tab per year. */
+/** Entry screen: the sessions of each year, behind one tab per year, and a button to add a session. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -83,8 +85,17 @@ fun HomeScreen(
     onChooseFolder: () -> Unit,
     onRefresh: () -> Unit,
     onSessionClick: (Session) -> Unit,
+    onAddSession: () -> Unit,
 ) {
+    val canAdd = state.hasFolder && state.library != null
     Scaffold(
+        floatingActionButton = {
+            if (canAdd) {
+                FloatingActionButton(onClick = onAddSession) {
+                    Icon(Icons.Rounded.Add, stringResource(R.string.new_session))
+                }
+            }
+        },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
@@ -141,12 +152,15 @@ fun HomeScreen(
 
                 else -> {
                     if (state.error != null) ErrorBanner(stringResource(state.error.message))
-                    Years(library, state.refreshing, bottom, onSessionClick)
+                    Years(library, state.refreshing, bottom + FAB_SPACE, onSessionClick)
                 }
             }
         }
     }
 }
+
+/** Room left under the sessions, so that the last ones can be scrolled clear of the button adding a session. */
+private val FAB_SPACE = 72.dp
 
 private val LibraryError.message: Int
     get() = when (this) {

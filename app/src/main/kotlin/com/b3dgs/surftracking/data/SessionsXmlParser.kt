@@ -18,8 +18,10 @@ package com.b3dgs.surftracking.data
 
 import java.io.IOException
 import java.io.InputStream
+import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
+import org.xml.sax.InputSource
 
 /** A session as declared in the sessions file. */
 data class XmlSession(val year: Int, val month: Int, val day: Int, val stats: SessionStats)
@@ -40,12 +42,18 @@ object SessionsXmlParser {
     const val FILE_NAME = "sessions.xml"
 
     @Throws(IOException::class)
-    fun parse(input: InputStream): List<XmlSession> {
+    fun parse(input: InputStream): List<XmlSession> = parse(InputSource(input))
+
+    /** Read the sessions file from its text, whatever the encoding it declares. */
+    @Throws(IOException::class)
+    fun parse(text: String): List<XmlSession> = parse(InputSource(StringReader(text.removePrefix("\uFEFF"))))
+
+    private fun parse(source: InputSource): List<XmlSession> {
         val root = try {
             val factory = DocumentBuilderFactory.newInstance()
             runCatching { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
             runCatching { factory.isExpandEntityReferences = false }
-            factory.newDocumentBuilder().parse(input).documentElement
+            factory.newDocumentBuilder().parse(source).documentElement
         } catch (e: Exception) {
             throw InvalidSessionsFileException(e)
         }
@@ -56,35 +64,14 @@ object SessionsXmlParser {
                 val date = element.getAttribute("date").split('-')
                 val month = date.getOrNull(0)?.trim()?.toIntOrNull() ?: continue
                 val day = date.getOrNull(1)?.trim()?.toIntOrNull() ?: continue
-                sessions += XmlSession(year, month, day, readStats(element))
+                sessions += XmlSession(year, month, day, SessionAttributes.read(element::getAttribute))
             }
         }
         return sessions
     }
 
-    private fun readStats(element: Element) = SessionStats(
-        start = element.text("start"),
-        duration = element.text("time"),
-        durationMinutes = parseDurationMinutes(element.text("time")),
-        tideStart = element.number("Md"),
-        tideEnd = element.number("Mf"),
-        coefficient = element.text("coef"),
-        waveMin = element.number("Hm"),
-        waveMax = element.number("HM"),
-        period = element.number("P"),
-        swell = Direction.fromCode(element.text("Hdir")),
-        wind = Direction.fromCode(element.text("Vdir")),
-        windForce = element.text("Bft"),
-        score = element.number("S")?.toInt(),
-        waves = element.number("Vp")?.toInt(),
-    )
-
     private fun Element.elements(): List<Element> {
         val nodes = childNodes
         return (0 until nodes.length).mapNotNull { nodes.item(it) as? Element }
     }
-
-    private fun Element.text(attribute: String): String = getAttribute(attribute).trim()
-
-    private fun Element.number(attribute: String): Double? = text(attribute).replace(',', '.').toDoubleOrNull()
 }
