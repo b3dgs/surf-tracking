@@ -78,6 +78,10 @@ Requires a JDK 17 or later, and the Android SDK (platform 37.2).
 ./gradlew testDebugUnitTest lintDebug
 ```
 
+[AGENTS.md](AGENTS.md) describes how the code is organized, its conventions and how to check a change on an emulator,
+for coding agents as well as for people. The `tools` folder holds a sample sessions folder generator and an emulator
+helper.
+
 ## Release
 
 The signed APK is built on demand by the [Release](.github/workflows/release.yml) workflow: *Actions > Release > Run
