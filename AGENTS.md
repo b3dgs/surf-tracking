@@ -7,9 +7,8 @@ compatible: users already own years of sessions in that layout.
 
 ## Commands
 
-A JDK 17 or later (the workflows use 21) and the Android SDK are needed (`ANDROID_HOME`, or `sdk.dir` in
-`local.properties`), with the packages `platforms;android-37.2`, `build-tools;36.0.0` and `platform-tools`. If a
-newer default JDK fails the build, point `JAVA_HOME` to a JDK 21.
+A JDK 17 or later (the workflows use 21, 25 works too) and the Android SDK are needed (`ANDROID_HOME`, or `sdk.dir` in
+`local.properties`), with the packages `platforms;android-37.2`, `build-tools;36.0.0` and `platform-tools`.
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug   # what the Build workflow runs, run it before any push
