@@ -42,6 +42,13 @@ start)
     until [ "$("$ADB" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; do
         sleep 5
     done
+    if [ ${#acceleration[@]} -gt 0 ]; then
+        # A system process too slow to answer is killed, and Android restarts over and over when that happens while
+        # it starts. With this, a "not responding" dialog is shown instead, to dismiss with "Wait".
+        until [ -z "$("$ADB" shell settings put secure anr_show_background 1 2>&1)" ]; do
+            sleep 5
+        done
+    fi
     echo "Started"
     ;;
 stop)
