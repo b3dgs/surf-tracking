@@ -53,7 +53,10 @@ data class LibraryUiState(
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LibraryRepository(application)
-    private val mutableState = MutableStateFlow(LibraryUiState(hasFolder = repository.folder != null))
+    // Sessions are read as soon as the application shows up, see sync().
+    private val mutableState = MutableStateFlow(
+        LibraryUiState(hasFolder = repository.folder != null, refreshing = repository.folder != null),
+    )
     private var snapshot: LibrarySnapshot? = null
     private var loading: Job? = null
 
@@ -64,7 +67,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         loading?.cancel()
         val selected = runCatching { repository.selectFolder(uri) }.isSuccess
         snapshot = null
-        mutableState.value = LibraryUiState(hasFolder = repository.folder != null)
+        mutableState.value = LibraryUiState(hasFolder = repository.folder != null, refreshing = selected)
         if (selected) load(force = true)
     }
 
