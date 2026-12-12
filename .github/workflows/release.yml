@@ -73,7 +73,7 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
           VERSION: ${{ steps.version.outputs.name }}
-        run: ./gradlew testReleaseUnitTest assembleRelease "-PappVersionName=$VERSION"
+        run: ./gradlew testDebugUnitTest assembleRelease "-PappVersionName=$VERSION"
 
       - name: Check signature
         id: apk
