@@ -8,7 +8,7 @@ described in [README.md](README.md) and must stay compatible: users already own 
 
 ## Commands
 
-A JDK 17 or later (the workflows use 21, 25 works too) and the Android SDK are needed (`ANDROID_HOME`, or `sdk.dir` in
+A JDK 21 or later (the workflows use 21, 25 works too) and the Android SDK are needed (`ANDROID_HOME`, or `sdk.dir` in
 `local.properties`), with the packages `platforms;android-37.2`, `build-tools;36.0.0` and `platform-tools`.
 
 ```bash
