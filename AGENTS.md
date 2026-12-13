@@ -129,6 +129,14 @@ tools/emulator.sh stop
 - French texts are checked on API 26, where the system restarts quickly:
   `adb root && adb shell "setprop persist.sys.locale fr-FR; stop; sleep 3; start"` (`en-US` to come back).
 
+## Pull requests
+
+- Pull requests target `main`. Once every check of the pull request is green on its head commit (the Build workflow:
+  tests, lint and debug build), with no conflict and no review comment left open, squash-merge it without asking
+  (owner decision of 2026-12-13), then check the Build run of `main` for the merge commit.
+- Never merge with a red check, and never a pull request you did not open unless asked. A release (the Release
+  workflow) is started by the owner only.
+
 ## Before handing over
 
 - `./gradlew testDebugUnitTest lintDebug assembleDebug` passes with 0 lint issues.
