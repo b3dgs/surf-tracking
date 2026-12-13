@@ -87,7 +87,7 @@ The **+** button of the home screen adds a session, the pen button of a session 
 
 ## Build
 
-Requires a JDK 17 or later, and the Android SDK (platform 37.2).
+Requires a JDK 21 or later, and the Android SDK (platform 37.2).
 
 ```bash
 ./gradlew assembleDebug
