@@ -1,5 +1,11 @@
 # Surf Tracking
 
+[![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/surf-tracking/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/surf-tracking/actions/workflows/build.yml?query=branch%3Amain)
+[![Version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Fsurf-tracking%2Fmain%2Fgradle.properties&search=appVersionName%3D%28%5B%5Cd.%5D%2B%29&replace=%241&label=version&color=yellow)](https://github.com/b3dgs/surf-tracking/releases)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](#build)
+[![Platforms](https://img.shields.io/badge/platforms-Android%208.0%2B-blue)](#surf-tracking)
+[![License](https://img.shields.io/github/license/b3dgs/surf-tracking)](LICENSE)
+
 <img src="docs/icon.png" width="96" alt="Surf Tracking icon"/>
 
 Android application to keep and browse surf sessions: stats, pictures and videos, year after year.
