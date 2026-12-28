@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Started by merge-agent-pr.yml after a merge, which starts no push workflow.
+  workflow_dispatch:
 
 permissions:
   contents: read
